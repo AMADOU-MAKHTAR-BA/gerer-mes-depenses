@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Desktop from "../components/Desktop.tsx";
 import Android from "../components/Android.tsx";
 import Form from "../components/Form.tsx";
+import Footer from "../components/Footer.tsx";
 function Depenses() {
   const navigate = useNavigate();
   const [dataDepense, setDataDepense] = useState<TypeDataDepense[]>([]);
@@ -14,40 +15,41 @@ function Depenses() {
   const [error, setError] = useState<string | null>(null);
   // Dans un fichier api.ts ou directement dans Depenses.tsx
   async function fetchWithAuth(url: string, options: RequestInit = {}) {
-    let response = await fetch(url, {
-      ...options,
-      credentials: "include",
-    });
+  const opts: RequestInit = {
+    ...options,
+    credentials: "include",
+  };
 
-    // Si le token a expiré (401), essayer de le rafraîchir
-    if (response.status === 401) {
-      try {
-        const refreshResponse = await fetch(
-          "http://localhost:8000/api/refresh",
-          {
-            method: "POST",
-            credentials: "include",
-          },
-        );
+  let response = await fetch(url, opts);
 
-        if (refreshResponse.ok) {
-          // Réessayer la requête originale
-          response = await fetch(url, {
-            ...options,
-            credentials: "include",
-          });
-        } else {
-          // Rediriger vers la connexion si le refresh échoue
-          globalThis.location.href = "/inscription";
-        }
-      } catch (error) {
+  // si access token expiré
+  if (response.status === 401) {
+    try {
+      const refreshResponse = await fetch(
+        `${import.meta.env.VITE_API_URL}/api/refresh-token`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
+
+      if (refreshResponse.ok) {
+        // refresh OK -> refaire la requête initiale
+        response = await fetch(url, opts);
+      } else {
+        // refresh échoué -> vider et rediriger
+        // optional: clear app state
         globalThis.location.href = "/inscription";
-        console.error(error);
       }
+    } catch (err) {
+      console.error("Erreur refresh :", err);
+      globalThis.location.href = "/inscription";
     }
-
-    return response;
   }
+
+  return response;
+}
+
 
   // Dans Depenses.tsx, modifions le useEffect :
   useEffect(() => {
@@ -137,6 +139,8 @@ function Depenses() {
       )}
       <Desktop dataDepense={dataDepense} error={error} />
       <Android dataDepense={dataDepense} error={error} />
+
+      <Footer/>
     </div>
   );
 }

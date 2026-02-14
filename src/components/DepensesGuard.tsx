@@ -1,31 +1,48 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 type Props = { children: ReactNode };
 
-
-// petit util pour lire le cookie
-function getTokenFromCookie(): string | null {
-  const match = document.cookie.match(new RegExp('(^| )accessToken=([^;]+)'));
-  if (match) return match[2];
-  return null;
-}
-
-
-  function AuthHooks({ children }: Props) {
+function AuthHooks({ children }: Props) {
   const navigate = useNavigate();
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const token = getTokenFromCookie();
-    if (!token) {
-      navigate("/inscription"); // pas de token → redirection
-    }
+    const checkAuth = async () => {
+      try {
+        // On tente le refresh token
+        const r = await fetch(`${import.meta.env.VITE_API_URL}/api/refresh-token`, {
+          method: "POST",
+          credentials: "include",
+        });
+
+        if (!r.ok) {
+          navigate("/inscription");
+          return;
+        }
+
+        // Vérifier endpoint protégé
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/depenses`, {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          navigate("/inscription");
+        }
+      } catch {
+        navigate("/inscription");
+      } finally {
+        setChecking(false);
+      }
+    };
+
+    checkAuth();
   }, [navigate]);
 
-  const token = getTokenFromCookie();
-  if (!token) return null; // on n'affiche rien si pas connecté
+  if (checking) return null; // on n'affiche rien tant qu'on vérifie
 
   return <>{children}</>;
 }
 
-export { getTokenFromCookie , AuthHooks}
+export { AuthHooks };
