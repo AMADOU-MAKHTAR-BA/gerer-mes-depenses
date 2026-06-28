@@ -15,41 +15,40 @@ function Depenses() {
   const [error, setError] = useState<string | null>(null);
   // Dans un fichier api.ts ou directement dans Depenses.tsx
   async function fetchWithAuth(url: string, options: RequestInit = {}) {
-  const opts: RequestInit = {
-    ...options,
-    credentials: "include",
-  };
+    const opts: RequestInit = {
+      ...options,
+      credentials: "include",
+    };
 
-  let response = await fetch(url, opts);
+    let response = await fetch(url, opts);
 
-  // si access token expiré
-  if (response.status === 401) {
-    try {
-      const refreshResponse = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/refresh-token`,
-        {
-          method: "POST",
-          credentials: "include",
-        },
-      );
+    // si access token expiré
+    if (response.status === 401) {
+      try {
+        const refreshResponse = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/refresh-token`,
+          {
+            method: "POST",
+            credentials: "include",
+          },
+        );
 
-      if (refreshResponse.ok) {
-        // refresh OK -> refaire la requête initiale
-        response = await fetch(url, opts);
-      } else {
-        // refresh échoué -> vider et rediriger
-        // optional: clear app state
+        if (refreshResponse.ok) {
+          // refresh OK -> refaire la requête initiale
+          response = await fetch(url, opts);
+        } else {
+          // refresh échoué -> vider et rediriger
+          // optional: clear app state
+          globalThis.location.href = "/inscription";
+        }
+      } catch (err) {
+        console.error("Erreur refresh :", err);
         globalThis.location.href = "/inscription";
       }
-    } catch (err) {
-      console.error("Erreur refresh :", err);
-      globalThis.location.href = "/inscription";
     }
+
+    return response;
   }
-
-  return response;
-}
-
 
   // Dans Depenses.tsx, modifions le useEffect :
   useEffect(() => {
@@ -137,10 +136,24 @@ function Depenses() {
           <span>{error}</span>
         </div>
       )}
+      <div className="flex justify-around items-center my-1.5 flex-wrap gap-4">
+        <button type="button" className="btn btn-dash btn-accent">
+          depenses Bas
+        </button>
+        <button type="button" className="btn btn-dash btn-info">
+          Depenses Moyennes
+        </button>
+        <button type="button" className="btn btn-dash btn-success">
+          Depenses Eleves
+        </button>
+        <button type="button" className="btn btn-dash btn-success">
+          Tous
+        </button>
+      </div>
       <Desktop dataDepense={dataDepense} error={error} />
       <Android dataDepense={dataDepense} error={error} />
 
-      <Footer/>
+      <Footer />
     </div>
   );
 }
